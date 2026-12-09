@@ -517,7 +517,7 @@ def merge_tied_bands(
     merged_thresholds: list[float] = []
     merged_rates: list[float] = []
     merged_weights: list[float] = []
-    for i, (threshold, rate) in enumerate(zip(thresholds, rates)):
+    for i, (threshold, rate) in enumerate(zip(thresholds, rates, strict=False)):
         weight = counts[i + 1] - counts[i]
         if merged_thresholds and merged_thresholds[-1] == threshold:
             merged_rates[-1] = (
@@ -943,7 +943,11 @@ class TestSelectModel(Model):
         thresholds, rates = calibration
         return {
             name: next(
-                (rate for t, rate in zip(thresholds, rates) if confidence >= t),
+                (
+                    rate
+                    for t, rate in zip(thresholds, rates, strict=False)
+                    if confidence >= t
+                ),
                 rates[-1],
             )
             for name, confidence in confidences.items()
@@ -1074,7 +1078,7 @@ class TestSelectModel(Model):
         probs = self.classify(commit_tests, probabilities=True)
         return {
             commit_test["test_job"]["name"]: math.floor(prob * 100) / 100
-            for commit_test, prob in zip(commit_tests, probs[:, 1])
+            for commit_test, prob in zip(commit_tests, probs[:, 1], strict=True)
         }
 
     def evaluation(self) -> None:
@@ -1252,7 +1256,9 @@ class TestSelectModel(Model):
                     "Calibration (runnables per push: confidence threshold -> failure rate): %s",
                     ", ".join(
                         f"{c:g}: {t:.2f} -> {r:.4f}"
-                        for c, t, r in zip(CALIBRATION_COUNTS, band_thresholds, rates)
+                        for c, t, r in zip(
+                            CALIBRATION_COUNTS, band_thresholds, rates, strict=False
+                        )
                     )
                     + f", below: {rates[-1]:.4f}",
                 )
